@@ -1,0 +1,197 @@
+/* Chat bubbles: question, answer, error and "thinking". */
+
+.msg {
+    display: flex;
+    flex-direction: column;
+    max-width: 85%;
+}
+
+.msg.user {
+    align-self: flex-end;
+    align-items: flex-end;
+}
+
+.msg.assistant,
+.msg.error {
+    align-self: flex-start;
+}
+
+.bubble {
+    padding: 10px 14px;
+    border-radius: 16px;
+    overflow-wrap: anywhere;
+}
+
+.user .bubble {
+    background: var(--user-bg);
+    color: var(--user-text);
+    border-bottom-right-radius: 4px;
+    white-space: pre-wrap;
+}
+
+.assistant .bubble {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-bottom-left-radius: 4px;
+}
+
+.error .bubble {
+    background: var(--bad-bg);
+    color: var(--bad);
+}
+
+/* Markdown inside the answer */
+.bubble > :first-child {
+    margin-top: 0;
+}
+
+.bubble > :last-child {
+    margin-bottom: 0;
+}
+
+.bubble code {
+    background: var(--code-bg);
+    padding: 1px 5px;
+    border-radius: 4px;
+    font-size: .92em;
+}
+
+.bubble pre {
+    background: var(--code-bg);
+    padding: 10px;
+    border-radius: 8px;
+    overflow-x: auto;
+}
+
+.bubble pre code {
+    padding: 0;
+    background: none;
+}
+
+.bubble table {
+    border-collapse: collapse;
+    display: block;
+    overflow-x: auto;
+}
+
+.bubble th,
+.bubble td {
+    border: 1px solid var(--border);
+    padding: 4px 8px;
+    text-align: left;
+}
+
+/* Support mode: "Para enviar ao cliente" and "Notas internas" blocks */
+.assistant .bubble.has-blocks {
+    padding: 0;
+    border: none;
+    background: none;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.block {
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface);
+    overflow: hidden;
+}
+
+.block-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 6px 14px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    border-bottom: 1px solid var(--border);
+}
+
+.block-body {
+    padding: 10px 14px;
+}
+
+.block-body > :first-child {
+    margin-top: 0;
+}
+
+.block-body > :last-child {
+    margin-bottom: 0;
+}
+
+.client-block .block-header {
+    background: var(--good-bg);
+    color: var(--good);
+}
+
+.internal-block {
+    border-style: dashed;
+}
+
+.internal-block .block-header {
+    background: var(--mid-bg);
+    color: var(--mid);
+}
+
+/* Tools the answer used */
+.meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-top: 6px;
+    font-size: 12px;
+    color: var(--muted);
+}
+
+.tag {
+    background: var(--code-bg);
+    border-radius: 999px;
+    padding: 1px 8px;
+}
+
+/* "Consultando parâmetros..." while a tool runs */
+.status {
+    margin-top: 6px;
+    font-size: 12px;
+    color: var(--muted);
+    font-style: italic;
+}
+
+/* "Thinking..." dots */
+.typing .bubble {
+    display: flex;
+    gap: 4px;
+    padding: 14px;
+}
+
+.typing .bubble span {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--muted);
+    animation: bounce 1.2s infinite;
+}
+
+.typing .bubble span:nth-child(2) {
+    animation-delay: .15s;
+}
+
+.typing .bubble span:nth-child(3) {
+    animation-delay: .3s;
+}
+
+@keyframes bounce {
+    0%, 60%, 100% {
+        opacity: .3;
+        transform: none;
+    }
+
+    30% {
+        opacity: 1;
+        transform: translateY(-3px);
+    }
+}

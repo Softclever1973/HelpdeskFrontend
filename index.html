@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HelpDesk Sirius</title>
+    <link rel="stylesheet" href="css/theme.css">
+    <link rel="stylesheet" href="css/layout.css">
+    <link rel="stylesheet" href="css/messages.css">
+    <link rel="stylesheet" href="css/review.css">
+</head>
+
+<body>
+    <div class="app">
+        <header class="header">
+            <div class="brand">
+                <span class="logo">S</span>
+                <div>
+                    <h1>HelpDesk Sirius</h1>
+                    <p>Assistente de suporte · avaliação interna</p>
+                </div>
+            </div>
+            <div class="header-actions">
+                <button id="finishChat" class="btn" type="button" disabled>Finalizar e avaliar</button>
+                <button id="newChat" class="btn-secondary" type="button">Nova conversa</button>
+            </div>
+        </header>
+
+        <main id="chat" class="chat" aria-live="polite">
+            <div id="empty" class="empty">
+                <h2>Como posso ajudar?</h2>
+                <p>Pergunte sobre o Sirius. Ao terminar, clique em "Finalizar e avaliar" para avaliar a conversa.</p>
+            </div>
+        </main>
+
+        <fieldset id="audience" class="audience" title="Para trocar, comece uma nova conversa">
+            <span class="audience-label">Testar como:</span>
+            <label><input type="radio" name="audience" value="client">Cliente</label>
+            <label><input type="radio" name="audience" value="support" checked>Atendente</label>
+        </fieldset>
+
+        <form id="composer" class="composer">
+            <textarea id="question" rows="1" placeholder="Digite sua pergunta..." aria-label="Pergunta"></textarea>
+            <button id="send" type="submit" aria-label="Enviar">➤</button>
+        </form>
+        <p class="hint">Enter envia · Shift+Enter quebra a linha</p>
+    </div>
+
+    <template id="reviewTemplate">
+        <section class="review-card">
+            <h2>Avaliar conversa</h2>
+            <p class="reason" hidden></p>
+            <form class="panel">
+                <fieldset class="options">
+                    <legend>No geral, as respostas estavam...</legend>
+                    <label data-tone="bad"><input type="radio" name="review" value="incorreto">Incorretas</label>
+                    <label data-tone="mid"><input type="radio" name="review" value="parcialmente_incorreto">Parcialmente incorretas</label>
+                    <label data-tone="mid"><input type="radio" name="review" value="parcialmente_correto">Parcialmente corretas</label>
+                    <label data-tone="good"><input type="radio" name="review" value="correto">Corretas</label>
+                </fieldset>
+                <textarea class="notes" rows="3" placeholder="Observação (opcional): o que estava errado ou faltou?"></textarea>
+                <div class="actions">
+                    <button type="submit" class="btn">Salvar avaliação</button>
+                    <button type="button" class="link cancel">Voltar à conversa</button>
+                </div>
+            </form>
+            <div class="saved" hidden>
+                ✓ Avaliação salva.
+                <button type="button" class="link restart">Começar nova conversa</button>
+            </div>
+        </section>
+    </template>
+
+    <script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js"></script>
+    <script type="module" src="js/main.js"></script>
+</body>
+
+</html>
