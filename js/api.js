@@ -63,6 +63,17 @@ export async function askClaude(messages, audience, callbacks = {}) {
     return streaming ? readEvents(res, callbacks) : readJSON(res);   // readJSON: non-streaming backend
 }
 
+// IDs of the catalog videos (the only ones the chat shows as a player).
+// Fetched once; on failure the chat just keeps plain links.
+let videoIds = null;
+export function getVideoIds() {
+    videoIds ??= fetch('/videos')
+        .then(res => (res.ok ? res.json() : []))
+        .then(ids => new Set(Array.isArray(ids) ? ids : []))
+        .catch(() => new Set());
+    return videoIds;
+}
+
 export async function saveReview(review) {
     return readJSON(await post('/review', review));
 }

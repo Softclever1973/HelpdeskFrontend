@@ -1,7 +1,14 @@
 // Draws the bubbles in the chat area.
 // marked and DOMPurify come from the CDN <script> tags in index.html (globals).
 
+import { getVideoIds } from './api.js';
+import { embedVideos, textWithVideoLinks } from './videos.js';
+
 const chat = document.getElementById('chat');
+
+// Catalog video IDs, loaded once at startup (empty until the server answers)
+let videoIds = new Set();
+const videosReady = getVideoIds().then(ids => { videoIds = ids; });
 const empty = document.getElementById('empty');
 
 const TYPING_DOTS = '<span></span><span></span><span></span>';
@@ -10,9 +17,50 @@ const TOOL_LABELS = {
     consultar_permissoes: 'Consultando permissões',
     buscar_casos: 'Buscando casos parecidos',
     consultar_rejeicao: 'Consultando rejeições',
+    buscar_videos: 'Buscando vídeos',
 };
 
-const renderMarkdown = text => DOMPurify.sanitize(marked.parse(text));
+// Incremental Markdown: one wrapper per top-level block (paragraph, list, table...).
+// A block followed by another one is finished: it is never redrawn, so a video player
+// inside it keeps playing while the rest of the answer streams in.
+// Only the last block, still growing, is redrawn. `final`: the text is complete.
+function renderMarkdownInto(container, text, final) {
+    const tokens = marked.lexer(text);
+    const blocks = tokens.filter(t => t.type !== 'space');
+    const kept = [...container.children];
+
+    // Keep the blocks whose source didn't change; drop everything from the first difference on
+    let same = 0;
+    while (same < blocks.length && kept[same]?.mdRaw === blocks[same].raw) same++;
+    for (const node of [...container.childNodes].slice(same)) node.remove();
+
+    for (const token of blocks.slice(same)) {
+        const list = [token];
+        list.links = tokens.links;                  // reference-style links need the whole document's list
+        const wrapper = document.createElement('div');
+        wrapper.className = 'md-block';
+        wrapper.mdRaw = token.raw;
+        wrapper.innerHTML = DOMPurify.sanitize(marked.parser(list));
+        container.append(wrapper);
+    }
+
+    // Players go only into finished blocks (all of them once the answer is complete)
+    if (!videoIds.size) return;
+    const finished = final ? container.children.length : container.children.length - 1;
+    for (const wrapper of [...container.children].slice(0, finished)) {
+        if (wrapper.videosDone) continue;
+        embedVideos(wrapper, videoIds);
+        wrapper.videosDone = true;
+    }
+}
+
+// Switches the bubble between a plain answer and the two support blocks
+function setLayout(bubble, layout) {
+    if (bubble.dataset.layout === layout) return;
+    bubble.replaceChildren();
+    bubble.dataset.layout = layout;
+    bubble.classList.toggle('has-blocks', layout === 'blocks');
+}
 
 // Support mode: the answer comes as <client_reply>...</client_reply><internal_notes>...</internal_notes>.
 // Works on partial text too (while streaming, a block may not be closed yet).
@@ -24,33 +72,37 @@ function splitBlocks(text) {
     return client === null && internal === null ? null : { client, internal };
 }
 
-function renderBlock(kind, title, body, withCopy) {
-    const copy = withCopy ? '<button type="button" class="link copy">Copiar</button>' : '';
-    return `<section class="block ${kind}">
-        <header class="block-header"><span>${title}</span>${copy}</header>
-        <div class="block-body">${renderMarkdown(body)}</div>
-    </section>`;
+// Creates (once) or updates one support block; the client block always comes first
+function syncBlock(bubble, kind, title, body, withCopy, final) {
+    let section = bubble.querySelector(`:scope > .${kind}`);
+    if (!body) {
+        section?.remove();
+        return;
+    }
+    if (!section) {
+        section = document.createElement('section');
+        section.className = `block ${kind}`;
+        const copy = withCopy ? '<button type="button" class="link copy">Copiar</button>' : '';
+        section.innerHTML = `<header class="block-header"><span>${title}</span>${copy}</header><div class="block-body"></div>`;
+        if (kind === 'client-block') bubble.prepend(section);
+        else bubble.append(section);
+    }
+    renderMarkdownInto(section.querySelector('.block-body'), body, final);
 }
 
 // Plain answer (client mode) or the two blocks (support mode).
 // In client mode the blocks are never drawn: if the AI used the tags anyway,
 // only the text meant for the client is shown, as a plain answer.
-function renderAnswer(bubble, text, audience) {
+function renderAnswer(bubble, text, audience, final = false) {
     const blocks = splitBlocks(text);
-    if (blocks && audience === 'client') {
-        bubble.classList.remove('has-blocks');
-        bubble.innerHTML = renderMarkdown(blocks.client ?? blocks.internal ?? '');
+    if (!blocks || audience === 'client') {
+        setLayout(bubble, 'plain');
+        renderMarkdownInto(bubble, blocks ? (blocks.client ?? blocks.internal ?? '') : text, final);
         return;
     }
-    bubble.classList.toggle('has-blocks', Boolean(blocks));
-    if (!blocks) {
-        bubble.innerHTML = renderMarkdown(text);
-        return;
-    }
-    let html = '';
-    if (blocks.client) html += renderBlock('client-block', 'Para enviar ao cliente', blocks.client, true);
-    if (blocks.internal) html += renderBlock('internal-block', 'Notas internas (só suporte)', blocks.internal, false);
-    bubble.innerHTML = html;
+    setLayout(bubble, 'blocks');
+    syncBlock(bubble, 'client-block', 'Para enviar ao cliente', blocks.client, true, final);
+    syncBlock(bubble, 'internal-block', 'Notas internas (só suporte)', blocks.internal, false, final);
 }
 
 // One listener per bubble handles every "Copiar" button, even after re-renders
@@ -58,7 +110,7 @@ function enableCopy(bubble) {
     bubble.addEventListener('click', async e => {
         const button = e.target.closest('.copy');
         if (!button) return;
-        const text = button.closest('.block').querySelector('.block-body').innerText.trim();
+        const text = textWithVideoLinks(button.closest('.block').querySelector('.block-body'));
         try {
             await navigator.clipboard.writeText(text);
             button.textContent = 'Copiado!';
@@ -154,6 +206,7 @@ export function startAnswer(audience) {
             text = '';
             msg.classList.add('typing');
             bubble.classList.remove('has-blocks');
+            delete bubble.dataset.layout;           // the next render starts the layout again
             bubble.innerHTML = TYPING_DOTS;
             status.textContent = `${TOOL_LABELS[name] ?? 'Consultando'}...`;
             status.hidden = false;
@@ -166,9 +219,11 @@ export function startAnswer(audience) {
             msg.classList.remove('typing');
             bubble.removeAttribute('aria-label');
             status.remove();
-            renderAnswer(bubble, answer.response, audience);
+            renderAnswer(bubble, answer.response, audience, true);
             if (answer.tools?.length) msg.append(createToolTags(answer.tools));
             if (stick) scrollToBottom();
+            // If the catalog arrived only now, a second pass adds the players (finished blocks are kept)
+            if (!videoIds.size) videosReady.then(() => renderAnswer(bubble, answer.response, audience, true));
         },
 
         remove() {

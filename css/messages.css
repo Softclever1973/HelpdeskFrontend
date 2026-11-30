@@ -49,6 +49,15 @@
     margin-bottom: 0;
 }
 
+/* The answer is drawn in one wrapper per Markdown block (see renderMarkdownInto) */
+.md-block:first-child > :first-child {
+    margin-top: 0;
+}
+
+.md-block:last-child > :last-child {
+    margin-bottom: 0;
+}
+
 .bubble code {
     background: var(--code-bg);
     padding: 1px 5px;
