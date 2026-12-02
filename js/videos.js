@@ -61,10 +61,16 @@ function createPreview(id, title) {
     return figure;
 }
 
-// The link text is the title when the AI wrote [title](url); a bare URL gets a generic title
+// Title of the player:
+// - [title](url): the link text;
+// - "Title https://..." in the same paragraph or list item: the text around the link;
+// - a bare URL alone: a generic title.
 function titleOf(link) {
     const text = link.textContent.trim();
-    return text && !/^https?:\/\//.test(text) ? text : 'Vídeo da Soft Clever';
+    if (text && !/^https?:\/\//.test(text)) return text;
+    const block = link.closest('p, li');
+    const around = block ? block.textContent.replace(link.textContent, '').replace(/[\s:–—-]+$/, '').trim() : '';
+    return around && around.length <= 120 && !around.includes('\n') ? around : 'Vídeo da Soft Clever';
 }
 
 // Replaces catalog links inside `container` with previews. `allowed`: Set of catalog IDs.
@@ -77,10 +83,12 @@ export function embedVideos(container, allowed) {
         const id = videoIdOf(link.href);
         if (!id || !allowed.has(id)) continue;
 
-        const preview = createPreview(id, titleOf(link));
+        const title = titleOf(link);
+        const preview = createPreview(id, title);
         const block = link.closest('p, li');
         const onlyLink = block && block.textContent.trim() === link.textContent.trim();
         if (onlyLink && block.tagName === 'P') block.replaceWith(preview);
+        else if (block?.tagName === 'LI' && title !== 'Vídeo da Soft Clever') block.replaceChildren(preview);   // the title is in the caption now
         else link.replaceWith(preview);
     }
 }

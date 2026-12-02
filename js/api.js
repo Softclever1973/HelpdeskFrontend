@@ -64,14 +64,20 @@ export async function askClaude(messages, audience, callbacks = {}) {
 }
 
 // IDs of the catalog videos (the only ones the chat shows as a player).
-// Fetched once; on failure the chat just keeps plain links.
+// Kept once loaded; an empty or failed answer is not kept, so the next call tries again
+// (e.g. the page was opened while the server was down or still without the route).
 let videoIds = null;
-export function getVideoIds() {
-    videoIds ??= fetch('/videos')
-        .then(res => (res.ok ? res.json() : []))
-        .then(ids => new Set(Array.isArray(ids) ? ids : []))
-        .catch(() => new Set());
-    return videoIds;
+export async function getVideoIds() {
+    if (videoIds) return videoIds;
+    try {
+        const res = await fetch('/videos', { cache: 'no-store' });
+        const ids = res.ok ? await res.json() : [];
+        const set = new Set(Array.isArray(ids) ? ids : []);
+        if (set.size) videoIds = set;
+        return set;
+    } catch {
+        return new Set();
+    }
 }
 
 export async function saveReview(review) {

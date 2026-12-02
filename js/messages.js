@@ -6,9 +6,10 @@ import { embedVideos, textWithVideoLinks } from './videos.js';
 
 const chat = document.getElementById('chat');
 
-// Catalog video IDs, loaded once at startup (empty until the server answers)
+// Catalog video IDs: loaded at startup, and again when an answer starts while the list is still empty
 let videoIds = new Set();
-const videosReady = getVideoIds().then(ids => { videoIds = ids; });
+const loadVideoIds = () => getVideoIds().then(ids => { videoIds = ids; });
+loadVideoIds();
 const empty = document.getElementById('empty');
 
 const TYPING_DOTS = '<span></span><span></span><span></span>';
@@ -166,6 +167,7 @@ function createToolTags(tools) {
 // Creates an answer bubble that fills in while the text streams.
 // Starts with the "thinking" dots; returns functions to update it.
 export function startAnswer(audience) {
+    if (!videoIds.size) loadVideoIds();
     const { msg, bubble } = createMessage('assistant typing');
     bubble.innerHTML = TYPING_DOTS;
     bubble.setAttribute('aria-label', 'Pensando...');
@@ -223,7 +225,7 @@ export function startAnswer(audience) {
             if (answer.tools?.length) msg.append(createToolTags(answer.tools));
             if (stick) scrollToBottom();
             // If the catalog arrived only now, a second pass adds the players (finished blocks are kept)
-            if (!videoIds.size) videosReady.then(() => renderAnswer(bubble, answer.response, audience, true));
+            if (!videoIds.size) loadVideoIds().then(() => renderAnswer(bubble, answer.response, audience, true));
         },
 
         remove() {

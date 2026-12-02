@@ -74,6 +74,7 @@ function buildReviewPayload() {
         history: history.slice(0, -2),                    // everything before the last question/answer
         usage: turns.flatMap(t => [].concat(t.usage)),
         tools: turns.flatMap(t => t.tools ?? []),
+        version: last.version,                             // instructions + base + code that produced the reviewed answer
     };
 }
 
@@ -132,7 +133,7 @@ async function send() {
             onTool: answer.showTool,
         });
         history.push({ role: 'assistant', content: data.response });
-        turns.push({ q, response: data.response, usage: data.usage, tools: data.tools ?? [] });
+        turns.push({ q, response: data.response, usage: data.usage, tools: data.tools ?? [], version: data.version });
         answer.finish(data);
     } catch (error) {
         answer.remove();
