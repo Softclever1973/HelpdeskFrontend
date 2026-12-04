@@ -17,7 +17,7 @@ const IDLE_MINUTES = 10;
 const PLACEHOLDER = input.placeholder;
 
 let history = [];   // [{ role, content }] — sent in full to the backend on every question
-let turns = [];     // [{ q, response, usage, tools }] — one per answered question, for the review
+let turns = [];     // [{ q, response, usage, tools, version }] — one per answered question, for the review
 let busy = false;   // waiting for an answer
 let state = 'chatting';     // 'chatting' | 'reviewing' | 'done'
 let idleTimer = null;
